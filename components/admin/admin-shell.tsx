@@ -1,21 +1,28 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/context/auth-context'
 import { AdminMobileBar, AdminSidebar } from '@/components/admin/admin-sidebar'
+import { adminHomeFor, canOpenAdminPath, isStaffRole } from '@/lib/roles'
 
 // The server layout has already checked the role on page load; this catches
-// signing out (or losing admin) while a page is open.
+// signing out (or losing admin) while a page is open, and keeps co-admins on
+// the pages they may use (the API routes refuse them everything else).
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
+  const allowedHere = canOpenAdminPath(user?.role, pathname)
 
   useEffect(() => {
-    if (!isLoading && (!user || user.role !== 'admin')) {
+    if (isLoading) return
+    if (!user || !isStaffRole(user.role)) {
       router.push('/login')
+    } else if (!allowedHere) {
+      router.replace(adminHomeFor(user.role))
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading, allowedHere, router])
 
   if (isLoading) {
     return (
@@ -25,7 +32,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || !allowedHere) {
     return null
   }
 

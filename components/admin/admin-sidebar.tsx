@@ -16,8 +16,10 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  Settings,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { adminHomeFor, canOpenAdminPath } from '@/lib/roles'
 import { LogoMark } from '@/components/logo-mark'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -31,6 +33,7 @@ const navItems = [
   { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
 // Shared by the fixed desktop sidebar and the slide-out phone menu.
@@ -38,6 +41,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const router = useRouter()
   const { user, logout } = useAuth()
+  const visibleItems = navItems.filter(item => canOpenAdminPath(user?.role, item.href))
+  const home = adminHomeFor(user?.role)
 
   const handleLogout = () => {
     onNavigate?.()
@@ -49,18 +54,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <>
       {/* Header */}
       <div className="p-6 border-b border-sidebar-border">
-        <Link href="/admin" onClick={onNavigate} className="flex items-center gap-3">
+        <Link href={home} onClick={onNavigate} className="flex items-center gap-3">
           <LogoMark className="w-11 h-11" priority />
           <div>
             <span className="text-lg font-bold block">2M&apos;s Bakery</span>
-            <span className="text-xs text-sidebar-foreground/70">Admin Panel</span>
+            <span className="text-xs text-sidebar-foreground/70">
+              {user?.role === 'staff' ? 'Co-admin Panel' : 'Admin Panel'}
+            </span>
           </div>
         </Link>
       </div>
 
       {/* Navigation */}
       <nav aria-label="Admin" className="flex-1 overflow-y-auto p-4 space-y-2">
-        {navItems.map(item => {
+        {visibleItems.map(item => {
           const isActive = pathname === item.href
           return (
             <Link
@@ -122,12 +129,15 @@ export function AdminSidebar() {
 /** Top bar with a slide-out menu below the md breakpoint. */
 export function AdminMobileBar() {
   const [open, setOpen] = useState(false)
+  const { user } = useAuth()
 
   return (
     <header className="md:hidden sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
-      <Link href="/admin" className="flex items-center gap-2">
+      <Link href={adminHomeFor(user?.role)} className="flex items-center gap-2">
         <LogoMark className="w-8 h-8" />
-        <span className="font-bold text-foreground">Admin Panel</span>
+        <span className="font-bold text-foreground">
+          {user?.role === 'staff' ? 'Co-admin Panel' : 'Admin Panel'}
+        </span>
       </Link>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>

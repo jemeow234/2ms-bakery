@@ -72,6 +72,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const userId = user?.id ?? null
   const isAdmin = user?.role === 'admin'
+  // Admins and co-admins both read every order and the inventory log (the
+  // reports); only admins get new-order alerts and manage orders.
+  const canViewSales = isAdmin || user?.role === 'staff'
 
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])
@@ -116,9 +119,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [userId])
 
-  // Every order (admin only)
+  // Every order (admins and co-admins)
   const refreshAdminOrders = useCallback(async () => {
-    if (!isAdmin) return
+    if (!canViewSales) return
     try {
       const res = await fetch('/api/admin/orders')
       if (res.ok) {
@@ -128,11 +131,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('[store] Failed to fetch admin orders:', error)
     }
-  }, [isAdmin])
+  }, [canViewSales])
 
-  // Latest inventory activity (admin only)
+  // Latest inventory activity (admins and co-admins)
   const refreshInventoryLogs = useCallback(async () => {
-    if (!isAdmin) return
+    if (!canViewSales) return
     try {
       const res = await fetch('/api/admin/inventory')
       if (res.ok) {
@@ -142,7 +145,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('[store] Failed to fetch inventory logs:', error)
     }
-  }, [isAdmin])
+  }, [canViewSales])
 
   const refreshAnnouncements = useCallback(async () => {
     try {
@@ -173,11 +176,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     refreshOrders()
-    if (isAdmin) {
+    if (canViewSales) {
       refreshAdminOrders()
       refreshInventoryLogs()
     }
-  }, [userId, isAdmin, refreshOrders, refreshAdminOrders, refreshInventoryLogs])
+  }, [userId, canViewSales, refreshOrders, refreshAdminOrders, refreshInventoryLogs])
 
   // New-order alerts for admins. Realtime applies RLS, so only admins hear
   // about other customers' orders (supabase/migrations/0024_realtime_orders.sql).
@@ -330,7 +333,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!payload.walkIn) {
           setOrders(prev => [data.order, ...prev])
         }
-        if (isAdmin) {
+        if (canViewSales) {
           setAdminOrders(prev => [data.order, ...prev])
         }
         // Stock just went down.
@@ -350,7 +353,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       console.error('[store] Failed to create order:', error)
       return { order: null }
     }
-  }, [isAdmin, refreshProducts])
+  }, [canViewSales, refreshProducts])
 
   const updateOrderStatus = useCallback(async (orderId: string, status: Order['status']): Promise<boolean> => {
     try {

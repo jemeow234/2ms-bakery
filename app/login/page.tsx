@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ArrowLeft, Eye, EyeOff, Loader2, MailCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn, MIN_PASSWORD_LENGTH } from '@/lib/utils'
+import { adminHomeFor, isStaffRole } from '@/lib/roles'
 import { LogoMark } from '@/components/logo-mark'
 import { Captcha, TURNSTILE_SITE_KEY, type CaptchaHandle } from '@/components/captcha'
 
@@ -92,7 +93,7 @@ export default function LoginPage() {
 
     if (result.success) {
       toast.success('Welcome back!')
-      router.push(result.role === 'admin' ? '/admin' : nextPath() ?? '/')
+      router.push(isStaffRole(result.role) ? adminHomeFor(result.role) : nextPath() ?? '/')
     } else {
       toast.error(result.error || 'Verification failed')
     }

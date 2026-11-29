@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -95,6 +95,20 @@ export default function CheckoutPage() {
   })
 
   const [paymentProof, setPaymentProof] = useState<File | null>(null)
+  // The QR admins set in Admin → Settings; the bundled one until it loads.
+  const [paymentQrUrl, setPaymentQrUrl] = useState(PAYMENT_QR_IMAGE)
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/settings/payment-qr', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!cancelled && typeof data?.url === 'string') setPaymentQrUrl(data.url)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuoteState | null>(null)
   const [quoteStatus, setQuoteStatus] = useState<QuoteStatus>('idle')
   const [deliveryDate, setDeliveryDate] = useState('')
@@ -938,7 +952,7 @@ export default function CheckoutPage() {
                         <div className="flex flex-col sm:flex-row items-center gap-4">
                           <div className="rounded-lg bg-white p-2 shrink-0">
                             <Image
-                              src={PAYMENT_QR_IMAGE}
+                              src={paymentQrUrl}
                               alt="2M's Bakery InstaPay QR code"
                               width={220}
                               height={223}

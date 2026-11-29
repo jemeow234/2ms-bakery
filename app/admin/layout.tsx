@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getVerifiedUser } from '@/lib/api'
+import { isStaffRole } from '@/lib/roles'
 import { AdminShell } from '@/components/admin/admin-shell'
 
 export const metadata: Metadata = {
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-// Checked on the server so non-admins never receive the admin pages. Layouts
+// Checked on the server so customers never receive the admin pages. Co-admins
+// (staff) get in too; AdminShell keeps them to POS and Reports. Layouts
 // don't re-run on client-side navigation, so the data itself is still guarded
 // by every /api/admin route.
 export default async function AdminLayout({
@@ -30,7 +32,7 @@ export default async function AdminLayout({
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') {
+  if (!isStaffRole(profile?.role)) {
     redirect('/')
   }
 

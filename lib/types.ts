@@ -24,7 +24,7 @@ export interface User {
   name: string
   phone?: string
   address?: string
-  role: 'user' | 'admin'
+  role: 'user' | 'staff' | 'admin'
 }
 
 export interface Order {

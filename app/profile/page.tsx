@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ChevronRight, ClipboardList, KeyRound, Loader2, LogIn, LogOut, MailCheck, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
+import { ROLE_LABELS, isStaffRole } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -127,9 +128,9 @@ function ProfileDetails({ user }: { user: User }) {
         <div className="min-w-0">
           <p className="font-semibold text-foreground truncate">{user.name || 'Your account'}</p>
           <p className="text-sm text-muted-foreground truncate">{user.email}</p>
-          {user.role === 'admin' && (
+          {isStaffRole(user.role) && (
             <span className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-              Admin
+              {ROLE_LABELS[user.role]}
             </span>
           )}
         </div>

@@ -8,7 +8,7 @@ const updateSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   phone: z.string().trim().max(30).nullable().optional(),
   address: z.string().trim().max(500).nullable().optional(),
-  role: z.enum(['user', 'admin']).optional(),
+  role: z.enum(['user', 'staff', 'admin']).optional(),
 })
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +24,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     // Demoting yourself could leave the shop with no admin at all.
-    if (id === user.id && parsed.data.role === 'user') {
+    if (id === user.id && parsed.data.role !== undefined && parsed.data.role !== 'admin') {
       return NextResponse.json({ error: "You can't remove your own admin access." }, { status: 400 })
     }
 

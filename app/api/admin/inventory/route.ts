@@ -42,7 +42,8 @@ const rangeSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    const admin = await requireAdmin()
+    // Co-admins read the log for the reports; changing stock stays admin-only.
+    const admin = await requireAdmin({ allowStaff: true })
     if ('response' in admin) return admin.response
 
     // Without ?from&to the admin pages get the latest few entries; with them,

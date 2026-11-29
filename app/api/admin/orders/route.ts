@@ -8,9 +8,12 @@ const PAGE_SIZE = 1000
 
 export async function GET() {
   try {
-    const admin = await requireAdmin()
+    // Co-admins read orders for the reports, but not customers' payment
+    // screenshots.
+    const admin = await requireAdmin({ allowStaff: true })
     if ('response' in admin) return admin.response
     const { supabase } = admin
+    const canSeeProofs = admin.profile.role === 'admin'
 
     // Supabase returns at most 1,000 rows per request, so a plain select would
     // silently drop older orders from the orders page and the reports.
@@ -38,7 +41,7 @@ export async function GET() {
     }
 
     // The bucket is private, so hand the admin page short-lived links instead.
-    const proofPaths = data
+    const proofPaths = !canSeeProofs ? [] : data
       .map(order => order.payment_proof)
       .filter((path): path is string => Boolean(path))
     const proofUrls = new Map<string, string>()
@@ -53,7 +56,7 @@ export async function GET() {
 
     const orders = data.map(order => ({
       ...mapOrderRow(order),
-      paymentProofUrl: order.payment_proof ? proofUrls.get(order.payment_proof) : undefined,
+      paymentProofUrl: canSeeProofs && order.payment_proof ? proofUrls.get(order.payment_proof) : undefined,
     }))
 
     return NextResponse.json({ orders })

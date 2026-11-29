@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     const isWalkIn = parsed.data.walkIn === true
     if (isWalkIn) {
       const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single()
-      if (profile?.role !== 'admin') {
+      if (profile?.role !== 'admin' && profile?.role !== 'staff') {
         return NextResponse.json({ error: 'Only staff can record walk-in sales.' }, { status: 403 })
       }
     }

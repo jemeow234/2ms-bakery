@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/s
 import { NotificationCenter } from '@/components/notification-center'
 import { ClipboardList, Menu, ShoppingBag, User, UserCircle, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { adminHomeFor, isStaffRole } from '@/lib/roles'
 
 const navLinks = [
   { href: '#home', label: 'Home' },
@@ -133,9 +134,9 @@ export function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-2">
-              {user.role === 'admin' && (
+              {isStaffRole(user.role) && (
                 <Button asChild variant="outline" size="sm" className="hidden sm:flex">
-                  <Link href="/admin">Dashboard</Link>
+                  <Link href={adminHomeFor(user.role)}>{user.role === 'staff' ? 'POS' : 'Dashboard'}</Link>
                 </Button>
               )}
               <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
@@ -190,9 +191,9 @@ export function Navbar() {
                 <hr className="border-border my-2 mx-3" />
                 {user ? (
                   <>
-                    {user.role === 'admin' && (
-                      <Link href="/admin" onClick={() => setMenuOpen(false)} className={cn(mobileLinkClass, 'text-foreground')}>
-                        Admin Dashboard
+                    {isStaffRole(user.role) && (
+                      <Link href={adminHomeFor(user.role)} onClick={() => setMenuOpen(false)} className={cn(mobileLinkClass, 'text-foreground')}>
+                        {user.role === 'staff' ? 'POS & Reports' : 'Admin Dashboard'}
                       </Link>
                     )}
                     <Link href="/orders" onClick={() => setMenuOpen(false)} className={cn(mobileLinkClass, 'text-foreground')}>

@@ -7,7 +7,7 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>
 export interface AdminContext {
   supabase: ServerSupabase
   user: User
-  profile: { role: 'admin'; name: string }
+  profile: { role: 'admin' | 'staff'; name: string }
 }
 
 /**
@@ -28,8 +28,13 @@ export async function getVerifiedUser(supabase: ServerSupabase): Promise<User | 
  *
  *   const admin = await requireAdmin()
  *   if ('response' in admin) return admin.response
+ *
+ * Pass { allowStaff: true } on the few routes co-admins need (POS and the
+ * reports' reads); everything else is the admin's alone.
  */
-export async function requireAdmin(): Promise<AdminContext | { response: NextResponse }> {
+export async function requireAdmin(
+  options: { allowStaff?: boolean } = {}
+): Promise<AdminContext | { response: NextResponse }> {
   const supabase = await createClient()
   const user = await getVerifiedUser(supabase)
 
@@ -43,11 +48,12 @@ export async function requireAdmin(): Promise<AdminContext | { response: NextRes
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') {
+  const allowed = profile?.role === 'admin' || (options.allowStaff === true && profile?.role === 'staff')
+  if (!profile || !allowed) {
     return { response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
   }
 
-  return { supabase, user, profile: { role: 'admin', name: profile.name } }
+  return { supabase, user, profile: { role: profile.role, name: profile.name } }
 }
 
 /**

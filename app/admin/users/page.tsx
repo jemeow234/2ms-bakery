@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select'
 import { Edit2, Trash2, X, Save, Loader2, Users as UsersIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ROLE_LABELS } from '@/lib/roles'
 import type { User } from '@/lib/types'
 import { useAuth } from '@/context/auth-context'
 
@@ -208,6 +209,7 @@ export default function UserManagementPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
+                  <SelectItem value="staff">Co-admin (POS &amp; Reports only)</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                 </SelectContent>
               </Select>
@@ -278,11 +280,11 @@ export default function UserManagementPage() {
                     <td className="px-6 py-4 text-muted-foreground">{userData.phone || '-'}</td>
                     <td className="px-6 py-4">
                       <span className={
-                        userData.role === 'admin'
-                          ? 'px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary'
-                          : 'px-3 py-1 rounded-full text-xs font-medium bg-secondary text-foreground'
+                        userData.role === 'user'
+                          ? 'px-3 py-1 rounded-full text-xs font-medium bg-secondary text-foreground'
+                          : 'px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary'
                       }>
-                        {userData.role}
+                        {ROLE_LABELS[userData.role]}
                       </span>
                     </td>
                     <td className="px-6 py-4">
