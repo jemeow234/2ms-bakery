@@ -193,7 +193,7 @@ export function Navbar() {
                   <>
                     {isStaffRole(user.role) && (
                       <Link href={adminHomeFor(user.role)} onClick={() => setMenuOpen(false)} className={cn(mobileLinkClass, 'text-foreground')}>
-                        {user.role === 'staff' ? 'POS & Reports' : 'Admin Dashboard'}
+                        {user.role === 'staff' ? 'POS & Orders' : 'Admin Dashboard'}
                       </Link>
                     )}
                     <Link href="/orders" onClick={() => setMenuOpen(false)} className={cn(mobileLinkClass, 'text-foreground')}>

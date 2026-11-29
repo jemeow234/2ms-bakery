@@ -72,8 +72,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const userId = user?.id ?? null
   const isAdmin = user?.role === 'admin'
-  // Admins and co-admins both read every order and the inventory log (the
-  // reports); only admins get new-order alerts and manage orders.
+  // Admins and co-admins both handle every order, get new-order alerts and
+  // read the inventory log (the reports).
   const canViewSales = isAdmin || user?.role === 'staff'
 
   const [products, setProducts] = useState<Product[]>([])
@@ -186,7 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // about other customers' orders (supabase/migrations/0024_realtime_orders.sql).
   // POS walk-ins are inserted already completed, so only pending orders alert.
   useEffect(() => {
-    if (!isAdmin) return
+    if (!canViewSales) return
     const supabase = createClient()
     if (!supabase) return
 
@@ -213,7 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [isAdmin, router, refreshAdminOrders, refreshProducts, refreshInventoryLogs])
+  }, [canViewSales, router, refreshAdminOrders, refreshProducts, refreshInventoryLogs])
 
   const updateProduct = useCallback(async (product: Product): Promise<boolean> => {
     try {
