@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Product, Order, InventoryLog, Announcement, OrderFeedback } from '@/lib/types'
@@ -18,7 +18,7 @@ interface StoreContextType {
   isLoading: boolean
   updateProduct: (product: Product) => Promise<boolean>
   addProduct: (product: Omit<Product, 'id'>) => Promise<boolean>
-  deleteProduct: (id: string) => Promise<void>
+  deleteProduct: (id: string) => Promise<boolean>
   updateStock: (productId: string, quantity: number, type: InventoryLog['type'], note?: string) => Promise<boolean>
   addOrder: (
     order: Omit<Order, 'id' | 'createdAt'>,
@@ -166,6 +166,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshAnnouncements()
   }, [refreshProducts, refreshAnnouncements])
 
+  // Admins and co-admins also get hidden products, so reload the catalog when
+  // that access arrives or goes (sign-in/out without a page reload).
+  const hadSalesAccess = useRef(canViewSales)
+  useEffect(() => {
+    if (hadSalesAccess.current === canViewSales) return
+    hadSalesAccess.current = canViewSales
+    refreshProducts()
+  }, [canViewSales, refreshProducts])
+
   // Reload account data when the person signs in or out
   useEffect(() => {
     if (!userId) {
@@ -254,16 +263,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const deleteProduct = useCallback(async (id: string) => {
+  const deleteProduct = useCallback(async (id: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/admin/products/${id}`, {
         method: 'DELETE'
       })
       if (res.ok) {
         setProducts(prev => prev.filter(p => p.id !== id))
+        return true
       }
+      return false
     } catch (error) {
       console.error('[store] Failed to delete product:', error)
+      return false
     }
   }, [])
 

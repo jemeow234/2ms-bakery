@@ -10,6 +10,8 @@ export interface Product {
   image: string
   featured: boolean
   stock: number
+  /** Hidden from the store and POS (unavailable), but not deleted. */
+  hidden?: boolean
   ingredients?: string[]
 }
 

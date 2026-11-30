@@ -19,7 +19,10 @@ export const createProductSchema = z.object({
 })
 
 /**
- * Edit: any subset, but never stock — that goes through
+ * Edit: any subset, but never stock (hidden included: it takes the
+ * product off the store without deleting it) — that goes through
  * /api/admin/inventory so every change is logged and can't overwrite a sale.
  */
-export const updateProductSchema = z.object(productFields).partial()
+export const updateProductSchema = z
+  .object({ ...productFields, hidden: z.boolean() })
+  .partial()

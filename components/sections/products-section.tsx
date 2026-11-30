@@ -20,7 +20,7 @@ export function ProductsSection({ initialProducts = [] }: { initialProducts?: Pr
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const sectionRef = useRef<HTMLDivElement>(null)
   const { products: liveProducts } = useStore()
-  const products = liveProducts.length > 0 ? liveProducts : initialProducts
+  const products = (liveProducts.length > 0 ? liveProducts : initialProducts).filter(p => !p.hidden)
 
   const filteredProducts = groupProductVariants(
     activeCategory === 'all'

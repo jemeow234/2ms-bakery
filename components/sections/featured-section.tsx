@@ -13,7 +13,7 @@ export function FeaturedSection({ initialProducts = [] }: { initialProducts?: Pr
   const [isVisible, setIsVisible] = useState(false)
   const sectionRef = useRef<HTMLDivElement>(null)
   const { products: liveProducts } = useStore()
-  const products = liveProducts.length > 0 ? liveProducts : initialProducts
+  const products = (liveProducts.length > 0 ? liveProducts : initialProducts).filter(p => !p.hidden)
 
   const featuredProducts = groupProductVariants(products).filter(l => l.product.featured)
 

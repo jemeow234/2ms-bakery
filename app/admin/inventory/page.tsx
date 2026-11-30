@@ -33,19 +33,24 @@ import {
   History,
   ImagePlus,
   X,
+  Eye,
+  EyeOff,
+  Trash2,
 } from 'lucide-react'
 import { cn, formatCategory, PRODUCT_CATEGORIES } from '@/lib/utils'
 import { toast } from 'sonner'
 
 export default function InventoryPage() {
-  const { products, updateProduct, addProduct, updateStock, inventoryLogs } = useStore()
+  const { products, updateProduct, addProduct, deleteProduct, updateStock, inventoryLogs } = useStore()
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<'name' | 'stock' | 'price'>('name')
-  const [filterStock, setFilterStock] = useState<'all' | 'low' | 'out'>('all')
+  const [filterStock, setFilterStock] = useState<'all' | 'low' | 'out' | 'hidden'>('all')
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isStockDialogOpen, setIsStockDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({})
 
   const [newProduct, setNewProduct] = useState({
@@ -127,7 +132,8 @@ export default function InventoryPage() {
       const matchesStock =
         filterStock === 'all' ||
         (filterStock === 'low' && product.stock > 0 && product.stock <= 5) ||
-        (filterStock === 'out' && product.stock === 0)
+        (filterStock === 'out' && product.stock === 0) ||
+        (filterStock === 'hidden' && product.hidden === true)
       return matchesSearch && matchesStock
     })
     .sort((a, b) => {
@@ -195,6 +201,33 @@ export default function InventoryPage() {
     }
     setIsEditDialogOpen(false)
     toast.success('Product updated successfully')
+  }
+
+  const handleToggleHidden = async (product: Product) => {
+    const hide = !product.hidden
+    const success = await updateProduct({ ...product, hidden: hide })
+    if (!success) {
+      toast.error(`Failed to ${hide ? 'hide' : 'show'} product. Please try again.`)
+      return
+    }
+    toast.success(
+      hide
+        ? `${product.name} is now hidden from the store`
+        : `${product.name} is back on the store`
+    )
+  }
+
+  const handleDeleteProduct = async () => {
+    if (!productToDelete) return
+    setIsDeleting(true)
+    const success = await deleteProduct(productToDelete.id)
+    setIsDeleting(false)
+    if (!success) {
+      toast.error('Failed to delete product. Please try again.')
+      return
+    }
+    toast.success(`${productToDelete.name} deleted`)
+    setProductToDelete(null)
   }
 
   const handleStockUpdate = async () => {
@@ -412,7 +445,7 @@ export default function InventoryPage() {
             className="pl-10 bg-card border-border"
           />
         </div>
-        <Select value={filterStock} onValueChange={(value: 'all' | 'low' | 'out') => setFilterStock(value)}>
+        <Select value={filterStock} onValueChange={(value: 'all' | 'low' | 'out' | 'hidden') => setFilterStock(value)}>
           <SelectTrigger className="w-[150px] bg-card border-border">
             <SelectValue placeholder="Filter by stock" />
           </SelectTrigger>
@@ -420,6 +453,7 @@ export default function InventoryPage() {
             <SelectItem value="all">All Products</SelectItem>
             <SelectItem value="low">Low Stock</SelectItem>
             <SelectItem value="out">Out of Stock</SelectItem>
+            <SelectItem value="hidden">Hidden</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sortBy} onValueChange={(value: 'name' | 'stock' | 'price') => setSortBy(value)}>
@@ -451,7 +485,13 @@ export default function InventoryPage() {
             </thead>
             <tbody>
               {filteredProducts.map(product => (
-                <tr key={product.id} className="border-b border-border last:border-0 hover:bg-secondary/50">
+                <tr
+                  key={product.id}
+                  className={cn(
+                    'border-b border-border last:border-0 hover:bg-secondary/50',
+                    product.hidden && 'opacity-60'
+                  )}
+                >
                   <td className="py-3 px-4 sm:py-4 sm:px-6 whitespace-nowrap">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-lg overflow-hidden bg-secondary relative flex-shrink-0">
@@ -500,6 +540,11 @@ export default function InventoryPage() {
                     >
                       {product.stock === 0 ? 'Out of Stock' : product.stock <= 5 ? 'Low Stock' : 'In Stock'}
                     </span>
+                    {product.hidden && (
+                      <span className="ml-2 px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                        Hidden
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4 sm:py-4 sm:px-6 whitespace-nowrap">
                     <div className="flex items-center justify-end gap-2">
@@ -524,6 +569,28 @@ export default function InventoryPage() {
                       >
                         <Pencil className="h-4 w-4 mr-1" />
                         Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleToggleHidden(product)}
+                        title={product.hidden ? 'Show on the store again' : 'Hide from the store (unavailable)'}
+                      >
+                        {product.hidden ? (
+                          <Eye className="h-4 w-4 mr-1" />
+                        ) : (
+                          <EyeOff className="h-4 w-4 mr-1" />
+                        )}
+                        {product.hidden ? 'Show' : 'Hide'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setProductToDelete(product)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
                       </Button>
                     </div>
                   </td>
@@ -657,6 +724,49 @@ export default function InventoryPage() {
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Product Dialog */}
+      <Dialog
+        open={productToDelete !== null}
+        onOpenChange={open => {
+          if (!open && !isDeleting) setProductToDelete(null)
+        }}
+      >
+        <DialogContent className="bg-card">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Delete {productToDelete?.name}?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <p className="text-sm text-muted-foreground">
+              This removes the product for good. Past orders and sales reports keep its name.
+              If you only want it off the store for now, hide it instead.
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+              <Button variant="outline" onClick={() => setProductToDelete(null)} disabled={isDeleting}>
+                Cancel
+              </Button>
+              {productToDelete && !productToDelete.hidden && (
+                <Button
+                  variant="outline"
+                  disabled={isDeleting}
+                  onClick={async () => {
+                    const product = productToDelete
+                    setProductToDelete(null)
+                    await handleToggleHidden(product)
+                  }}
+                >
+                  <EyeOff className="h-4 w-4 mr-1" />
+                  Hide instead
+                </Button>
+              )}
+              <Button variant="destructive" onClick={handleDeleteProduct} disabled={isDeleting}>
+                <Trash2 className="h-4 w-4 mr-1" />
+                {isDeleting ? 'Deleting...' : 'Delete'}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

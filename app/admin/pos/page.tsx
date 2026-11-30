@@ -41,6 +41,7 @@ export default function POSPage() {
   // picker, the same as on the storefront.
   const filteredProducts = groupProductVariants(
     products.filter(product => {
+      if (product.hidden) return false
       const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
       const matchesCategory = activeCategory === 'all' || product.category === activeCategory
       return matchesSearch && matchesCategory

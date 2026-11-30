@@ -20,6 +20,7 @@ async function loadProducts(): Promise<Product[]> {
     const { data, error } = await createPublicClient()
       .from('products')
       .select('*')
+      .eq('hidden', false)
       .order('name')
     if (error) throw error
     return (data ?? []) as Product[]
