@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { Wheat, Clock, Heart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -86,6 +87,27 @@ export function AboutSection() {
             bakery, but our commitment to quality and tradition remains unchanged.
           </p>
         </div>
+
+        {/* Storefront photo */}
+        <figure
+          className={cn(
+            'max-w-lg mx-auto mb-12 sm:mb-20 transition-all duration-700 delay-300',
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+          )}
+        >
+          <div className="relative aspect-[451/499] overflow-hidden rounded-3xl border border-border shadow-xl">
+            <Image
+              src="/images/storefront.png"
+              alt="The 2M Bakery storefront with its red-and-white banner, customers buying bread at the window"
+              fill
+              sizes="(min-width: 640px) 512px, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+            Our bakery storefront, where neighbors drop by for fresh bread every day.
+          </figcaption>
+        </figure>
 
         {/* Stats */}
         <div
