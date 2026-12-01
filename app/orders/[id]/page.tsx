@@ -31,6 +31,7 @@ interface TrackedOrder {
   delivery_session: string | null
   payment_method: string
   total: number | string
+  cancel_reason: string | null
   order_items: { product_name: string; quantity: number; price: number | string }[] | null
 }
 
@@ -49,7 +50,7 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ id
     .from('orders')
     .select(`
       id, status, created_at, delivery_type, delivery_date, delivery_session,
-      payment_method, total,
+      payment_method, total, cancel_reason,
       order_items ( product_name, quantity, price )
     `)
     .eq('id', id)
@@ -102,10 +103,18 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ id
 
         <section aria-label="Progress" className="bg-card rounded-xl border border-border p-5">
           {order.status === 'cancelled' ? (
-            <p className="flex items-center gap-2 text-destructive font-medium">
-              <XCircle className="h-5 w-5" />
-              This order was cancelled. Contact us if you have any questions about it.
-            </p>
+            <div className="space-y-2">
+              <p className="flex items-center gap-2 text-destructive font-medium">
+                <XCircle className="h-5 w-5 shrink-0" />
+                This order was cancelled. Contact us if you have any questions about it.
+              </p>
+              {order.cancel_reason && (
+                <p className="text-sm text-foreground whitespace-pre-wrap break-words">
+                  <span className="text-muted-foreground">Reason: </span>
+                  {order.cancel_reason}
+                </p>
+              )}
+            </div>
           ) : (
             <ol className="flex items-center gap-2">
               {steps.map((step, index) => {
