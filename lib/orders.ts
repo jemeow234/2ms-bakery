@@ -22,6 +22,7 @@ export interface OrderRow {
   distance: number | string | null
   delivery_date: string | null
   delivery_session: string | null
+  cancel_reason?: string | null
   order_items?: OrderItemRow[] | null
 }
 
@@ -52,6 +53,7 @@ export function mapOrderRow(row: OrderRow): Order {
     distance: row.distance != null ? Number(row.distance) : undefined,
     deliveryDate: row.delivery_date ?? undefined,
     deliverySession: row.delivery_session ?? undefined,
+    cancelReason: row.cancel_reason ?? undefined,
   }
 }
 

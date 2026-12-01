@@ -8,8 +8,7 @@ const PAGE_SIZE = 1000
 
 export async function GET() {
   try {
-    // Co-admins handle orders too, so they see the payment screenshots.
-    const admin = await requireAdmin({ allowStaff: true })
+    const admin = await requireAdmin()
     if ('response' in admin) return admin.response
     const { supabase } = admin
 

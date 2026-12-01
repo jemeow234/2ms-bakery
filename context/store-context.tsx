@@ -25,7 +25,7 @@ interface StoreContextType {
     paymentProof?: File
   ) => Promise<{ order: Order | null; error?: string }>
   updateOrderStatus: (orderId: string, status: Order['status']) => Promise<boolean>
-  cancelOrder: (orderId: string) => Promise<{ ok: boolean; error?: string }>
+  cancelOrder: (orderId: string, reason: string) => Promise<{ ok: boolean; error?: string }>
   addFeedback: (
     feedback: Pick<OrderFeedback, 'orderId' | 'rating' | 'comment'>
   ) => Promise<{ ok: boolean; error?: string }>
@@ -72,9 +72,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const userId = user?.id ?? null
   const isAdmin = user?.role === 'admin'
-  // Admins and co-admins both handle every order, get new-order alerts and
-  // read the inventory log (the reports).
-  const canViewSales = isAdmin || user?.role === 'staff'
+  // Only admins handle orders, get new-order alerts and read the inventory
+  // log; co-admins just use the POS.
+  const canViewSales = isAdmin
+  // Admins and co-admins both see hidden products (the POS lists the catalog).
+  const seesHiddenProducts = isAdmin || user?.role === 'staff'
 
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])
@@ -119,7 +121,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [userId])
 
-  // Every order (admins and co-admins)
+  // Every order (admins only)
   const refreshAdminOrders = useCallback(async () => {
     if (!canViewSales) return
     try {
@@ -133,7 +135,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [canViewSales])
 
-  // Latest inventory activity (admins and co-admins)
+  // Latest inventory activity (admins only)
   const refreshInventoryLogs = useCallback(async () => {
     if (!canViewSales) return
     try {
@@ -168,12 +170,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Admins and co-admins also get hidden products, so reload the catalog when
   // that access arrives or goes (sign-in/out without a page reload).
-  const hadSalesAccess = useRef(canViewSales)
+  const hadHiddenAccess = useRef(seesHiddenProducts)
   useEffect(() => {
-    if (hadSalesAccess.current === canViewSales) return
-    hadSalesAccess.current = canViewSales
+    if (hadHiddenAccess.current === seesHiddenProducts) return
+    hadHiddenAccess.current = seesHiddenProducts
     refreshProducts()
-  }, [canViewSales, refreshProducts])
+  }, [seesHiddenProducts, refreshProducts])
 
   // Reload account data when the person signs in or out
   useEffect(() => {
@@ -393,12 +395,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [refreshProducts, refreshInventoryLogs])
 
   // The signed-in customer cancelling their own pending order.
-  const cancelOrder = useCallback(async (orderId: string): Promise<{ ok: boolean; error?: string }> => {
+  const cancelOrder = useCallback(async (orderId: string, reason: string): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch(`/api/orders/${orderId}/cancel`, { method: 'POST' })
+      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      })
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'cancelled' } : o))
+        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'cancelled', cancelReason: reason } : o))
         // The cancellation put stock back.
         refreshProducts()
         return { ok: true }

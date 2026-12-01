@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 }
 
 // Checked on the server so customers never receive the admin pages. Co-admins
-// (staff) get in too; AdminShell keeps them to POS and Reports. Layouts
+// (staff) get in too; AdminShell keeps them to the POS. Layouts
 // don't re-run on client-side navigation, so the data itself is still guarded
 // by every /api/admin route.
 export default async function AdminLayout({

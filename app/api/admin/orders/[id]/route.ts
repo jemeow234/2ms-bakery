@@ -11,8 +11,7 @@ const statusSchema = z.object({
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
-    // Co-admins move orders along too.
-    const admin = await requireAdmin({ allowStaff: true })
+    const admin = await requireAdmin()
     if ('response' in admin) return admin.response
 
     const parsed = statusSchema.safeParse(await req.json().catch(() => null))

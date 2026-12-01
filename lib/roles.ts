@@ -1,8 +1,8 @@
 import type { User } from '@/lib/types'
 
-// Staff (co-admins) run the till, handle orders and read the reports;
+// Staff (co-admins) only run the till (POS);
 // everything else in the admin panel is the owner's. The API routes enforce the same split.
-export const STAFF_ADMIN_PATHS = ['/admin/pos', '/admin/orders', '/admin/reports'] as const
+export const STAFF_ADMIN_PATHS = ['/admin/pos'] as const
 
 export const ROLE_LABELS: Record<User['role'], string> = {
   user: 'User',

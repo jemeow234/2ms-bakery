@@ -365,6 +365,15 @@ export default function OrdersPage() {
                 )}
               </div>
 
+              {selectedOrder.status === 'cancelled' && selectedOrder.cancelReason && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                  <p className="text-sm text-muted-foreground">Reason for cancellation</p>
+                  <p className="font-medium text-foreground whitespace-pre-wrap break-words">
+                    {selectedOrder.cancelReason}
+                  </p>
+                </div>
+              )}
+
               {selectedOrder.paymentMethod === 'gcash' && (
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Payment screenshot</p>

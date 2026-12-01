@@ -29,8 +29,8 @@ export async function getVerifiedUser(supabase: ServerSupabase): Promise<User | 
  *   const admin = await requireAdmin()
  *   if ('response' in admin) return admin.response
  *
- * Pass { allowStaff: true } on the few routes co-admins need (POS and the
- * reports' reads); everything else is the admin's alone.
+ * Pass { allowStaff: true } to let co-admins in too; today they only use the
+ * POS (via /api/orders), so every /api/admin route is the admin's alone.
  */
 export async function requireAdmin(
   options: { allowStaff?: boolean } = {}

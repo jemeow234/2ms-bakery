@@ -23,7 +23,7 @@ export async function notifyOrderCancelled(orderId: string): Promise<void> {
 
     const { data: row, error } = await createAdminClient()
       .from('orders')
-      .select('id, customer_name, customer_phone, customer_email, delivery_type, delivery_date, delivery_session, payment_method, total')
+      .select('id, customer_name, customer_phone, customer_email, delivery_type, delivery_date, delivery_session, payment_method, total, cancel_reason')
       .eq('id', orderId)
       .single()
 
@@ -44,6 +44,7 @@ export async function notifyOrderCancelled(orderId: string): Promise<void> {
       [row.delivery_type === 'delivery' ? 'Delivery' : 'Pick-up', formatSchedule(row.delivery_date, row.delivery_session) || '—'],
       ['Payment', formatPaymentMethod(row.payment_method)],
       ['Total', total],
+      ['Reason', row.cancel_reason || '—'],
     ]
 
     const intro = 'The customer cancelled this order, and its stock has been put back.'

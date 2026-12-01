@@ -44,6 +44,8 @@ export interface Order {
   distance?: number
   deliveryDate?: string
   deliverySession?: string
+  // Why the customer cancelled, when they did.
+  cancelReason?: string
   // Signed URL of the customer's GCash/InstaPay screenshot; admin reads only.
   paymentProofUrl?: string
 }

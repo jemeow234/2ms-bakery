@@ -113,7 +113,7 @@ export function renderOrderReceipt(order: ReceiptOrder): {
 
     <p style="margin:0 0 6px;color:#333;font-size:15px;">Hi ${escapeHtml(order.customerName || 'there')},</p>
     <p style="margin:0 0 24px;color:#555;font-size:14px;line-height:1.5;">
-      Your order is complete. Thank you for baking with us!
+      Your order has been completed. Thank you for baking with us!
     </p>
 
     <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
@@ -161,7 +161,7 @@ export function renderOrderReceipt(order: ReceiptOrder): {
   const text = [
     `2M's Bakery — official receipt`,
     ``,
-    `Hi ${order.customerName || 'there'}, your order is complete. Thank you!`,
+    `Hi ${order.customerName || 'there'}, your order has been completed. Thank you!`,
     ``,
     `Order:   #${number}`,
     `Placed:  ${placedAt}`,

@@ -209,7 +209,7 @@ export default function UserManagementPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
-                  <SelectItem value="staff">Co-admin (POS, Orders &amp; Reports)</SelectItem>
+                  <SelectItem value="staff">Co-admin (POS only)</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                 </SelectContent>
               </Select>
