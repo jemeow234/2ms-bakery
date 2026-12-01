@@ -219,11 +219,14 @@ export default function POSPage() {
                       onError={() => handleImageError(product.id)}
                     />
                   )}
-                  {product.stock <= 5 && (
-                    <span className="absolute top-2 right-2 px-2 py-1 bg-orange-500 text-white text-xs rounded-full">
-                      {product.stock} left
-                    </span>
-                  )}
+                  <span
+                    className={cn(
+                      'absolute top-2 right-2 px-2 py-1 text-xs font-medium rounded-full',
+                      product.stock <= 5 ? 'bg-orange-500 text-white' : 'bg-card/90 text-foreground'
+                    )}
+                  >
+                    {product.stock} in stock
+                  </span>
                 </div>
                 <h3 className="font-medium text-foreground truncate">{product.name}</h3>
                 <p className="text-primary font-bold">

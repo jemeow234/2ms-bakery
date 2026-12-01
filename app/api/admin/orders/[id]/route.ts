@@ -4,9 +4,15 @@ import { sendOrderReceipt } from '@/lib/email/send-receipt'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin, serverError } from '@/lib/api'
 
-const statusSchema = z.object({
-  status: z.enum(['pending', 'processing', 'out_for_delivery', 'completed', 'cancelled']),
-})
+const statusSchema = z
+  .object({
+    status: z.enum(['pending', 'processing', 'out_for_delivery', 'completed', 'cancelled']),
+    // Why the customer cancelled; required when cancelling.
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine(body => body.status !== 'cancelled' || Boolean(body.reason), {
+    message: 'Please give the reason for the cancellation.',
+  })
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,12 +22,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const parsed = statusSchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) {
-      return NextResponse.json({ error: 'Unknown order status.' }, { status: 400 })
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Unknown order status.' },
+        { status: 400 }
+      )
     }
 
     // Cancelling puts the order's stock back in the same transaction
     // (supabase/migrations/0016_order_status_and_walk_ins.sql).
-    const { data, error } = await createAdminClient().rpc('set_order_status', {
+    const adminClient = createAdminClient()
+    const { data, error } = await adminClient.rpc('set_order_status', {
       p_order_id: id,
       p_status: parsed.data.status,
     })
@@ -42,6 +52,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       )
     }
     if (error) throw error
+
+    if (parsed.data.status === 'cancelled') {
+      // The order is already cancelled; a failed note shouldn't undo that.
+      const { error: reasonError } = await adminClient
+        .from('orders')
+        .update({ cancel_reason: parsed.data.reason })
+        .eq('id', id)
+      if (reasonError) console.error(`[admin/orders] couldn't save reason for ${id}:`, reasonError.message)
+    }
 
     // Email the receipt without blocking the admin UI. sendOrderReceipt is
     // idempotent, so a repeated request won't re-send.

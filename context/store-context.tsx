@@ -24,7 +24,7 @@ interface StoreContextType {
     order: Omit<Order, 'id' | 'createdAt'>,
     paymentProof?: File
   ) => Promise<{ order: Order | null; error?: string }>
-  updateOrderStatus: (orderId: string, status: Order['status']) => Promise<boolean>
+  updateOrderStatus: (orderId: string, status: Order['status'], reason?: string) => Promise<boolean>
   cancelOrder: (orderId: string, reason: string) => Promise<{ ok: boolean; error?: string }>
   addFeedback: (
     feedback: Pick<OrderFeedback, 'orderId' | 'rating' | 'comment'>
@@ -369,16 +369,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [canViewSales, refreshProducts])
 
-  const updateOrderStatus = useCallback(async (orderId: string, status: Order['status']): Promise<boolean> => {
+  const updateOrderStatus = useCallback(async (orderId: string, status: Order['status'], reason?: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ status, reason })
       })
       if (res.ok) {
         setAdminOrders(prev =>
-          prev.map(o => o.id === orderId ? { ...o, status } : o)
+          prev.map(o => o.id === orderId
+            ? { ...o, status, ...(status === 'cancelled' ? { cancelReason: reason } : {}) }
+            : o)
         )
         // A cancellation put stock back.
         if (status === 'cancelled') {

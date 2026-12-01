@@ -15,9 +15,13 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Search,
@@ -28,6 +32,7 @@ import {
   XCircle,
   Truck,
   ChefHat,
+  Loader2,
 } from 'lucide-react'
 import { cn, formatPaymentMethod } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -42,6 +47,7 @@ const statusConfig = {
 }
 
 const PAGE_SIZE = 50
+const MAX_REASON = 500
 
 export default function OrdersPage() {
   const { adminOrders: orders, updateOrderStatus } = useStore()
@@ -51,6 +57,10 @@ export default function OrdersPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   // Rendered a page at a time; every order is still searchable.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  // Cancelling asks for the reason first.
+  const [cancelling, setCancelling] = useState<Order | null>(null)
+  const [cancelReason, setCancelReason] = useState('')
+  const [isCancelSubmitting, setIsCancelSubmitting] = useState(false)
 
   const filteredOrders = orders.filter(order => {
     const query = search.toLowerCase()
@@ -61,13 +71,33 @@ export default function OrdersPage() {
     return matchesSearch && matchesStatus
   })
 
-  const handleStatusChange = async (orderId: string, newStatus: Order['status']) => {
-    const success = await updateOrderStatus(orderId, newStatus)
+  const handleStatusChange = async (orderId: string, newStatus: Order['status'], reason?: string) => {
+    const success = await updateOrderStatus(orderId, newStatus, reason)
     if (!success) {
       toast.error('Failed to update order status. Please try again.')
-      return
+      return false
     }
     toast.success(`Order status updated to ${statusConfig[newStatus].label}`)
+    return true
+  }
+
+  const closeCancelDialog = () => {
+    if (isCancelSubmitting) return
+    setCancelling(null)
+    setCancelReason('')
+  }
+
+  const confirmCancel = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const reason = cancelReason.trim()
+    if (!cancelling || !reason) return
+    setIsCancelSubmitting(true)
+    const ok = await handleStatusChange(cancelling.id, 'cancelled', reason)
+    setIsCancelSubmitting(false)
+    if (ok) {
+      setCancelling(null)
+      setCancelReason('')
+    }
   }
 
   const pendingCount = orders.filter(o => o.status === 'pending').length
@@ -261,7 +291,9 @@ export default function OrdersPage() {
                             <Select
                               value={order.status}
                               onValueChange={(value: Order['status']) =>
-                                handleStatusChange(order.id, value)
+                                value === 'cancelled'
+                                  ? setCancelling(order)
+                                  : handleStatusChange(order.id, value)
                               }
                             >
                               <SelectTrigger className="w-[150px] h-8">
@@ -295,6 +327,56 @@ export default function OrdersPage() {
           </div>
         )}
       </Card>
+
+      {/* Cancel Order Dialog: the reason is required */}
+      <Dialog open={cancelling !== null} onOpenChange={open => !open && closeCancelDialog()}>
+        <DialogContent>
+          {cancelling && (
+            <form onSubmit={confirmCancel} className="space-y-4">
+              <DialogHeader>
+                <DialogTitle>Cancel order #{cancelling.id.slice(-6).toUpperCase()}?</DialogTitle>
+                <DialogDescription>
+                  {cancelling.customerName || 'Customer'} · ₱{cancelling.total.toFixed(2)}. Its stock
+                  goes back to inventory.
+                  {cancelling.paymentMethod === 'gcash' && ' Paid by GCash — remember to refund the customer.'}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <Label htmlFor="admin-cancel-reason">
+                  Reason for cancellation <span className="text-destructive">*</span>
+                </Label>
+                <Textarea
+                  id="admin-cancel-reason"
+                  value={cancelReason}
+                  onChange={e => setCancelReason(e.target.value)}
+                  maxLength={MAX_REASON}
+                  rows={4}
+                  required
+                  autoFocus
+                  placeholder="e.g. Customer called to cancel, ordered the wrong item"
+                />
+                <p className="text-right text-xs text-muted-foreground">
+                  {cancelReason.length}/{MAX_REASON}
+                </p>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={isCancelSubmitting} onClick={closeCancelDialog}>
+                  Keep order
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={isCancelSubmitting || !cancelReason.trim()}
+                  className="gap-2"
+                >
+                  {isCancelSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Cancel order
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Order Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
